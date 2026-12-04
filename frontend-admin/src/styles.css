@@ -134,38 +134,46 @@
     color: white;
   }
 
-  .login-autofill:-webkit-autofill,
-  .login-autofill:-webkit-autofill:hover,
-  .login-autofill:-webkit-autofill:focus {
-    -webkit-text-fill-color: var(--color-foreground);
-    -webkit-box-shadow: 0 0 0 1000px transparent inset;
-    box-shadow: 0 0 0 1000px transparent inset;
-    background-color: transparent !important;
-    transition: background-color 9999s ease-out 0s;
-  }
-
-  .login-autofill:-moz-autofill {
-    background-color: transparent !important;
-    color: var(--color-foreground);
-  }
-
-  .autofill-field:-webkit-autofill,
-  .autofill-field:-webkit-autofill:hover,
-  .autofill-field:-webkit-autofill:focus,
-  .autofill-field:-webkit-autofill:active {
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active,
+  textarea:-webkit-autofill,
+  textarea:-webkit-autofill:hover,
+  textarea:-webkit-autofill:focus,
+  textarea:-webkit-autofill:active,
+  select:-webkit-autofill,
+  select:-webkit-autofill:hover,
+  select:-webkit-autofill:focus,
+  select:-webkit-autofill:active {
     -webkit-text-fill-color: var(--color-foreground) !important;
+    caret-color: var(--color-foreground) !important;
     -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
     box-shadow: 0 0 0 1000px transparent inset !important;
     background-color: transparent !important;
     background-image: none !important;
     transition:
-      background-color 9999s ease-out 0s,
-      color 9999s ease-out 0s;
+      background-color 999999s ease-in-out 999999s,
+      color 999999s ease-in-out 999999s !important;
   }
 
-  .autofill-field:-moz-autofill {
+  input:autofill,
+  input:autofill:hover,
+  input:autofill:focus,
+  textarea:autofill,
+  textarea:autofill:hover,
+  textarea:autofill:focus,
+  select:autofill,
+  select:autofill:hover,
+  select:autofill:focus,
+  input:-moz-autofill,
+  textarea:-moz-autofill,
+  select:-moz-autofill {
     color: var(--color-foreground) !important;
+    caret-color: var(--color-foreground) !important;
     background-color: transparent !important;
+    background-image: none !important;
+    filter: none !important;
   }
 
   select.autofill-field {
