@@ -11,7 +11,6 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import logoUrl from "../assets/logo.png";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { getPendingRequests } from "../lib/api";
 import { ModalProvider } from "@/components/modal/ModalProvider";
@@ -85,11 +84,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Panel de administración — PikinApps" },
       { name: "description", content: "Acceso privado al panel de administración de PikinApps." },
       { name: "robots", content: "noindex, nofollow" },
+      { name: "theme-color", content: "#0B0F1A" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-mobile-web-app-title", content: "PikinApps Admin" },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "/icon-512.png" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "/icon-512.png" },
     ],
     links: [
-      { rel: "icon", type: "image/png", href: logoUrl },
+      { rel: "manifest", href: "/manifest.webmanifest?v=3" },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg?v=3" },
+      { rel: "icon", type: "image/png", sizes: "192x192", href: "/icon-192.png?v=3" },
+      { rel: "icon", type: "image/png", sizes: "512x512", href: "/icon-512.png?v=3" },
+      { rel: "shortcut icon", href: "/favicon.ico?v=3" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png?v=3" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {

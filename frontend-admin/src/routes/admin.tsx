@@ -13,7 +13,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import logoUrl from "@/assets/logo.png";
 import { CuentasPanel } from "@/components/admin/CuentasPanel";
 import { EmpresaPanel } from "@/components/admin/EmpresaPanel";
 import { HorarioRedesPanel } from "@/components/admin/HorarioRedesPanel";
@@ -135,7 +134,7 @@ function Admin() {
         <div className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
           <div className="flex min-w-0 items-center gap-3 select-none">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-border/80 bg-background/70 p-1.5">
-              <img src={logoUrl} alt="" className="size-full object-contain" />
+              <img src="/favicon.svg" alt="PikinApps" className="size-full object-contain" />
             </span>
             <span className="min-w-0">
               <span className="block truncate font-display text-sm font-bold tracking-tight">
