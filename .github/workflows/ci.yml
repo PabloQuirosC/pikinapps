@@ -1,0 +1,262 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Frontend público (TanStack Start + React + Vite) — carpeta ./frontend
+  # ---------------------------------------------------------------------------
+  frontend:
+    name: Frontend público (test + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'http://localhost:8000' }}
+        run: npm run build
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-build
+          path: |
+            frontend/dist
+            frontend/.output
+            frontend/.vercel/output
+          if-no-files-found: warn
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # Frontend Admin (TanStack Start + React + Vite) — carpeta ./frontend-admin
+  # ---------------------------------------------------------------------------
+  frontend-admin:
+    name: Frontend admin (test + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./frontend-admin
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend-admin/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'http://localhost:8000' }}
+        run: npm run build
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-admin-build
+          path: |
+            frontend-admin/dist
+            frontend-admin/.output
+            frontend-admin/.vercel/output
+          if-no-files-found: warn
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # Backend (FastAPI + SQLAlchemy + Alembic) — carpeta ./backend
+  # Usa un PostgreSQL efímero; nunca toca la base de Supabase.
+  # ---------------------------------------------------------------------------
+  backend:
+    name: Backend (migraciones + verificaciones)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pikinapps_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/pikinapps_ci?sslmode=disable
+      SECRET_KEY: ci-only-secret-key-not-for-production
+      ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+      CORS_ORIGINS: http://localhost:5173,http://localhost:5174
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compile check
+        run: python -m compileall -q main.py config database models repository router schemas service utils alembic
+
+      - name: Migrations up (fresh DB)
+        run: python -m alembic upgrade head
+
+      - name: Migrations are reversible (downgrade base → upgrade head)
+        run: |
+          python -m alembic downgrade base
+          python -m alembic upgrade head
+
+      - name: App import check
+        run: python -c "from main import app; assert app is not None"
+
+      - name: Pytest (si existe carpeta tests/)
+        run: |
+          if [ -d "tests" ]; then
+            python -m pytest -q
+          else
+            echo "No hay carpeta tests/ en el repositorio; se omite pytest."
+          fi
+
+  # ---------------------------------------------------------------------------
+  # PR automático dev → main (opt-in: variable ENABLE_AUTO_PR=true + secret GH_PAT)
+  # ---------------------------------------------------------------------------
+  auto-pr:
+    name: Auto PR dev → main
+    runs-on: ubuntu-latest
+    needs: [frontend, frontend-admin, backend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && vars.ENABLE_AUTO_PR == 'true'
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Open PR to main if missing
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          BRANCH="${GITHUB_REF#refs/heads/}"
+          OPEN=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq 'length')
+          if [ "$OPEN" -eq 0 ]; then
+            gh pr create --base main --head "$BRANCH" \
+              --title "Auto PR: $BRANCH → main" \
+              --body "PR automático creado por CI tras un push exitoso a \`$BRANCH\`."
+          else
+            echo "Ya existe un PR abierto de $BRANCH a main."
+          fi
+
+  # ---------------------------------------------------------------------------
+  # Deploy a Vercel (opt-in: variable ENABLE_VERCEL_DEPLOY=true +
+  # secret VERCEL_TOKEN + variable VERCEL_ORG_ID + IDs por proyecto).
+  # ---------------------------------------------------------------------------
+  deploy-backend:
+    name: Deploy Backend (Vercel)
+    runs-on: ubuntu-latest
+    needs: [backend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_VERCEL_DEPLOY == 'true' && vars.VERCEL_BACKEND_PROJECT_ID != ''
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy Backend to Vercel Production
+        uses: amondnet/vercel-action@v42
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ vars.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ vars.VERCEL_BACKEND_PROJECT_ID }}
+          vercel-args: --prod
+          working-directory: backend
+
+  deploy-frontend:
+    name: Deploy Frontend Público (Vercel)
+    runs-on: ubuntu-latest
+    needs: [frontend, backend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_VERCEL_DEPLOY == 'true' && vars.VERCEL_PROJECT_ID != ''
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy Frontend to Vercel Production
+        uses: amondnet/vercel-action@v42
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ vars.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ vars.VERCEL_PROJECT_ID }}
+          vercel-args: --prod
+          working-directory: frontend
+
+  deploy-frontend-admin:
+    name: Deploy Frontend Admin (Vercel)
+    runs-on: ubuntu-latest
+    needs: [frontend-admin, backend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_VERCEL_DEPLOY == 'true' && vars.VERCEL_ADMIN_PROJECT_ID != ''
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy Frontend Admin to Vercel Production
+        uses: amondnet/vercel-action@v42
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ vars.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ vars.VERCEL_ADMIN_PROJECT_ID }}
+          vercel-args: --prod
+          working-directory: frontend-admin

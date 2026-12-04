@@ -121,10 +121,34 @@ function RootShell({ children }: { children: ReactNode }) {
 function ThemeSync() {
   const theme = useSite((s) => s.theme);
   useEffect(() => {
+    const syncRemote = () =>
+      Promise.all([
+        useSite.getState().loadCompany(),
+        useSite.getState().loadProjects(),
+        useSite.getState().loadSchedule(),
+        useSite.getState().loadSocial(),
+      ]);
+
     void (async () => {
       await useSite.persist.rehydrate();
-      await useSite.getState().loadCompany();
+      await syncRemote();
     })();
+
+    const onFocus = () => {
+      void syncRemote();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void syncRemote();
+      }
+    };
+
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, []);
   useEffect(() => {
     document.documentElement.classList.toggle("light", theme === "light");

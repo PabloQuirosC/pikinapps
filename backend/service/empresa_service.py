@@ -51,9 +51,11 @@ def update_empresa(db: Session, data: EmpresaUpdate) -> EmpresaResponse:
 
     if experience is not None:
         db.query(Experiencia).delete()
+        db.flush()
         db.add_all(Experiencia(**item) for item in experience)
     if skills is not None:
         db.query(Habilidad).delete()
+        db.flush()
         db.add_all(Habilidad(**item) for item in skills)
 
     db.commit()

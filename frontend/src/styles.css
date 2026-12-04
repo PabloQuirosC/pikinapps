@@ -111,10 +111,16 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    caret-color: transparent;
     transition:
       background-color 0.5s ease,
       color 0.5s ease;
     -webkit-font-smoothing: antialiased;
+  }
+  input,
+  textarea,
+  [contenteditable="true"] {
+    caret-color: auto;
   }
   h1,
   h2,

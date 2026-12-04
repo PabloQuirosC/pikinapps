@@ -3,6 +3,7 @@ from typing import Any
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from .config import DatabaseConfig
 from .enums import DatabaseType
@@ -19,16 +20,27 @@ class DatabaseManager:
     def get_engine(cls, db_type: DatabaseType = DatabaseType.SUPABASE):
         if cls._engine is None:
             config = DatabaseConfig(db_type)
-            logger.info("Creando conexión SQLAlchemy para la base de datos.")
-            cls._engine = create_engine(
-                config.url,
-                connect_args=config.connect_args,
-                pool_pre_ping=True,
-                pool_recycle=1800,
-                pool_size=int(os.getenv("DB_POOL_SIZE", "5")),
-                max_overflow=int(os.getenv("DB_MAX_OVERFLOW", "5")),
-                echo=os.getenv("DB_ECHO", "false").lower() == "true",
+            use_nullpool = (
+                os.getenv("VERCEL", "").lower() in {"1", "true"}
+                or os.getenv("DB_USE_NULLPOOL", "").lower() == "true"
             )
+            logger.info("Creando conexión SQLAlchemy para la base de datos.")
+            engine_kwargs: dict[str, Any] = {
+                "connect_args": config.connect_args,
+                "pool_pre_ping": True,
+                "echo": os.getenv("DB_ECHO", "false").lower() == "true",
+            }
+            if use_nullpool:
+                engine_kwargs["poolclass"] = NullPool
+            else:
+                engine_kwargs.update(
+                    {
+                        "pool_recycle": 1800,
+                        "pool_size": int(os.getenv("DB_POOL_SIZE", "5")),
+                        "max_overflow": int(os.getenv("DB_MAX_OVERFLOW", "5")),
+                    }
+                )
+            cls._engine = create_engine(config.url, **engine_kwargs)
             logger.info("Conexión SQLAlchemy configurada correctamente.")
         return cls._engine
 

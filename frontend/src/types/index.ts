@@ -65,9 +65,11 @@ export interface Project {
   id: string;
   title: string;
   client: string;
-  url: string;
+  url?: string;
+  repoUrl?: string;
   category: string;
   technologies: string[];
+  metrics?: string[];
   description: string;
   caseStudy: string;
   images: string[];

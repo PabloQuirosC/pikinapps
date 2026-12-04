@@ -4,12 +4,52 @@ import { useEffect, useRef, useState, type ReactNode, type MouseEvent } from "re
 
 export function SmoothScroll() {
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const lenis = new Lenis({ lerp: 0.1 });
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const lenis = reducedMotion ? null : new Lenis({ lerp: 0.1 });
     let id = 0;
-    const raf = (t: number) => { lenis.raf(t); id = requestAnimationFrame(raf); };
-    id = requestAnimationFrame(raf);
-    return () => { cancelAnimationFrame(id); lenis.destroy(); };
+
+    if (lenis) {
+      const raf = (t: number) => {
+        lenis.raf(t);
+        id = requestAnimationFrame(raf);
+      };
+      id = requestAnimationFrame(raf);
+    }
+
+    const scrollToSection = (sectionId: string) => {
+      const target = document.getElementById(sectionId);
+      if (!target) return false;
+      if (lenis) {
+        lenis.scrollTo(target);
+      } else {
+        target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
+      }
+      if (window.location.hash) {
+        window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+      }
+      return true;
+    };
+
+    if (window.location.hash.length > 1) {
+      scrollToSection(decodeURIComponent(window.location.hash.slice(1)));
+    }
+
+    const onDocumentClick = (event: globalThis.MouseEvent) => {
+      const anchor = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
+      if (!anchor) return;
+      const href = anchor.getAttribute("href");
+      if (!href || href.length <= 1) return;
+      if (scrollToSection(href.slice(1))) {
+        event.preventDefault();
+      }
+    };
+
+    document.addEventListener("click", onDocumentClick);
+    return () => {
+      document.removeEventListener("click", onDocumentClick);
+      if (id) cancelAnimationFrame(id);
+      lenis?.destroy();
+    };
   }, []);
   return null;
 }

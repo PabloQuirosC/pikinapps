@@ -36,6 +36,9 @@ interface SiteState {
   addMessage: (m: Omit<Message, "id" | "status" | "createdAt">) => void;
   updateCompany: (company: CompanyInfo) => void;
   loadCompany: () => Promise<void>;
+  loadProjects: () => Promise<void>;
+  loadSchedule: () => Promise<void>;
+  loadSocial: () => Promise<void>;
   updateExperience: (experience: Experience[]) => void;
   updateSkills: (skills: Skill[]) => void;
 }
@@ -57,6 +60,62 @@ export const useSite = create<SiteState>()(
       updateCompany: (company) => set({ company }),
       updateExperience: (experience) => set({ experience }),
       updateSkills: (skills) => set({ skills }),
+      loadProjects: async () => {
+        try {
+          const remote = await api.projects();
+          if (remote.length > 0) {
+            set({
+              projects: remote.map((item) => ({
+                id: String(item.id),
+                title: item.title,
+                client: item.client,
+                url: item.url ?? undefined,
+                repoUrl: item.repo_url ?? undefined,
+                category: item.category,
+                technologies: item.technologies ?? [],
+                metrics: item.metrics ?? [],
+                description: item.description,
+                caseStudy: item.case_study,
+                images: item.images ?? [],
+                featured: item.featured,
+                status: item.status,
+                order: item.sort_order,
+              })),
+            });
+          }
+        } catch (error) {
+          console.error("No se pudieron cargar los proyectos del portafolio.", error);
+        }
+      },
+      loadSchedule: async () => {
+        try {
+          const remote = await api.schedule();
+          set({
+            schedule: {
+              timezone: remote.timezone,
+              days: remote.days,
+              exceptions: remote.exceptions,
+            },
+          });
+        } catch (error) {
+          console.error("No se pudo cargar el horario de atención.", error);
+        }
+      },
+      loadSocial: async () => {
+        try {
+          const remote = await api.socialLinks();
+          set({
+            social: remote.map((item) => ({
+              id: String(item.id),
+              network: item.network,
+              url: item.url,
+              visible: item.visible,
+            })),
+          });
+        } catch (error) {
+          console.error("No se pudieron cargar las redes sociales.", error);
+        }
+      },
       loadCompany: async () => {
         try {
           const remote = await api.company();
@@ -100,7 +159,15 @@ export const useSite = create<SiteState>()(
       addMessage: (m) =>
         set((s) => ({
           messages: [
-            { ...m, id: crypto.randomUUID(), status: "new", createdAt: new Date().toISOString() },
+            {
+              ...m,
+              id:
+                typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+                  ? crypto.randomUUID()
+                  : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+              status: "new",
+              createdAt: new Date().toISOString(),
+            },
             ...s.messages,
           ],
         })),
@@ -111,6 +178,8 @@ export const useSite = create<SiteState>()(
       partialize: (s) => ({
         theme: s.theme,
         company: s.company,
+        social: s.social,
+        schedule: s.schedule,
         experience: s.experience,
         skills: s.skills,
         messages: s.messages,

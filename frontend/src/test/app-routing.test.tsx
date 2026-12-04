@@ -14,4 +14,11 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("does not expose /login or /admin routes in the public portfolio", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/login").at(-1)?.routeId).toBe(rootRouteId);
+    expect(router.matchRoutes("/admin").at(-1)?.routeId).toBe(rootRouteId);
+  });
 });

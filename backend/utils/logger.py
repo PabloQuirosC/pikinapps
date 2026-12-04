@@ -24,7 +24,7 @@ def setup_logger() -> logging.Logger:
     console_handler.setFormatter(formatter)
     logger.addHandler(console_handler)
 
-    if os.getenv("VERCEL", "").lower() != "true":
+    if os.getenv("VERCEL", "").lower() not in {"1", "true"}:
         try:
             logs_dir = Path(__file__).resolve().parent.parent / "logs"
             logs_dir.mkdir(exist_ok=True)

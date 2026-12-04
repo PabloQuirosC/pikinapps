@@ -80,6 +80,59 @@ export interface SkillResponse {
   visible: boolean;
 }
 
+export interface MessageResponse {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  subject: string;
+  message: string;
+  project_type: string;
+  budget: string;
+  status: "new" | "read" | "replied" | "archived" | "spam";
+  created_at: string;
+}
+
+export interface ProjectResponse {
+  id: number;
+  title: string;
+  client: string;
+  url: string | null;
+  repo_url: string | null;
+  category: string;
+  technologies: string[];
+  metrics: string[];
+  description: string;
+  case_study: string;
+  images: string[];
+  featured: boolean;
+  status: "draft" | "published";
+  sort_order: number;
+}
+
+export interface ScheduleResponse {
+  id: number;
+  timezone: string;
+  days: Array<{
+    day: number;
+    enabled: boolean;
+    slots: Array<{ open: string; close: string }>;
+  }>;
+  exceptions: Array<{
+    date: string;
+    label: string;
+    closed: boolean;
+  }>;
+}
+
+export interface SocialLinkResponse {
+  id: number;
+  network: "linkedin" | "github" | "instagram" | "facebook" | "x" | "whatsapp" | "youtube";
+  url: string;
+  visible: boolean;
+  sort_order: number;
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers = new Headers(init.headers);
@@ -92,7 +145,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     window.dispatchEvent(new CustomEvent("pikinapps:request-count", { detail: pendingRequests }));
   }
   try {
-    const response = await fetch(`${API_URL}${path}`, { ...init, headers });
+    const response = await fetch(`${API_URL}${path}`, {
+      cache: "no-store",
+      ...init,
+      headers,
+    });
     if (response.status === 401) {
       clearToken();
       if (typeof window !== "undefined") {
@@ -207,4 +264,20 @@ export const api = {
     }),
   deletePermission: (id: number) =>
     request<{ message: string }>(`/api/permisos/${id}`, { method: "DELETE" }),
+  createMessage: (data: {
+    name: string;
+    email: string;
+    phone?: string | null;
+    subject: string;
+    message: string;
+    project_type: string;
+    budget: string;
+  }) =>
+    request<MessageResponse>("/api/mensajes/", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  projects: () => request<ProjectResponse[]>("/api/proyectos/"),
+  schedule: () => request<ScheduleResponse>("/api/horario/"),
+  socialLinks: () => request<SocialLinkResponse[]>("/api/redes-sociales/"),
 };

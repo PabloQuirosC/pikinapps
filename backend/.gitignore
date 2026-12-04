@@ -73,5 +73,8 @@ dmypy.json
 # FastAPI
 *.pid
 
+# Vercel
+.vercel/
+
 # SCRIPTS
 *.scripts

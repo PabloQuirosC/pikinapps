@@ -3,6 +3,7 @@ import { Clock, Loader2, Mail, MapPin, Send } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useModal } from "@/components/modal/ModalProvider";
+import { api } from "@/lib/api";
 import { useSite } from "@/store/site";
 import { Reveal, SpotlightCard } from "./effects";
 import { SocialLinks } from "./chrome";
@@ -36,12 +37,16 @@ export function ScheduleSection() {
           <SpotlightCard tilt={false} className="p-4 md:p-6">
             <ul>
               {order.map((d) => {
-                const day = schedule.days.find((x) => x.day === d)!;
+                const day = schedule.days.find((x) => x.day === d) ?? {
+                  day: d,
+                  enabled: false,
+                  slots: [],
+                };
                 const isToday = status?.today === d;
                 return (
                   <li key={d} className={`flex items-center justify-between rounded-2xl px-5 py-4 ${isToday ? "bg-muted" : ""}`}>
                     <span className="flex items-center gap-3 font-medium">{isToday && <Clock className="size-4 text-primary" />}{daysEs[d]}</span>
-                    <span className="text-right text-sm text-muted-foreground">{day.enabled ? day.slots.map((s) => `${s.open} – ${s.close}`).join("  ·  ") : "Cerrado"}</span>
+                    <span className="text-right text-sm text-muted-foreground">{day.enabled && day.slots.length > 0 ? day.slots.map((s) => `${s.open} – ${s.close}`).join("  ·  ") : "Cerrado"}</span>
                   </li>
                 );
               })}
@@ -90,12 +95,21 @@ export function Contact() {
   const onSubmit = async (d: FormData) => {
     if (d.website) return; // bot
     try {
-      await new Promise((r) => setTimeout(r, 1200));
+      await api.createMessage({
+        name: d.name,
+        email: d.email,
+        phone: d.phone?.trim() || null,
+        subject: d.subject,
+        message: d.message,
+        project_type: d.projectType,
+        budget: d.budget,
+      });
       addMessage({ name: d.name, email: d.email, phone: d.phone, subject: d.subject, message: d.message, projectType: d.projectType, budget: d.budget });
       reset();
       await modal.success({ title: "¡Mensaje enviado!", message: `Gracias, ${d.name}. Te responderé en menos de 24 horas hábiles.` });
-    } catch {
-      await modal.error({ title: "No se pudo enviar", message: "Ocurrió un problema al guardar tu mensaje.", onRetry: () => handleSubmit(onSubmit)() });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Ocurrió un problema al guardar tu mensaje.";
+      await modal.error({ title: "No se pudo enviar", message, onRetry: () => handleSubmit(onSubmit)() });
     }
   };
 

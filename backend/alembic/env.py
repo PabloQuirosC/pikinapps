@@ -19,6 +19,10 @@ from models.modulo import Modulo
 from models.empresa import Empresa
 from models.experiencia import Experiencia
 from models.habilidad import Habilidad
+from models.mensaje import Mensaje
+from models.proyecto import Proyecto
+from models.horario import Horario
+from models.red_social import RedSocial
 
 load_dotenv()
 config = context.config

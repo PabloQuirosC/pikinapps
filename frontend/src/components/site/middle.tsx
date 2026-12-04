@@ -5,10 +5,14 @@ import {
   ArrowRight,
   Award,
   Briefcase,
+  Code2,
   ExternalLink,
   GraduationCap,
+  Layers,
+  Lock,
   Quote,
   SearchX,
+  Star,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -135,24 +139,64 @@ export function ExperienceSection() {
   );
 }
 
-function BrowserFrame({ src, alt }: { src: string; alt: string }) {
+function BrowserFrame({
+  src,
+  alt,
+  url,
+  badge,
+}: {
+  src?: string;
+  alt: string;
+  url?: string;
+  badge?: string;
+}) {
+  const displayHost = useMemo(() => {
+    if (!url) return null;
+    try {
+      return new URL(url).host;
+    } catch {
+      return url;
+    }
+  }, [url]);
+
   return (
-    <div className="overflow-hidden rounded-2xl border bg-card">
+    <div className="relative overflow-hidden rounded-2xl border bg-card">
       <div className="flex items-center gap-1.5 border-b px-4 py-3">
         <span className="size-2.5 rounded-full bg-destructive/70" />
         <span className="size-2.5 rounded-full bg-warning/70" />
         <span className="size-2.5 rounded-full bg-success/70" />
-        <span className="ml-3 h-5 flex-1 rounded-md bg-muted" />
+        <span className="ml-3 flex h-5 flex-1 items-center truncate rounded-md bg-muted px-2.5 text-[0.68rem] text-muted-foreground">
+          {displayHost ?? "Caso de estudio privado"}
+        </span>
       </div>
-      <div className="aspect-[16/10] overflow-hidden">
-        <img
-          src={src}
-          alt={alt}
-          loading="lazy"
-          width={1280}
-          height={800}
-          className="size-full object-cover object-top transition-transform duration-[2.5s] ease-out group-hover:scale-105"
-        />
+      <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-muted/70 via-card to-primary/10">
+        {src ? (
+          <img
+            src={src}
+            alt={alt}
+            loading="lazy"
+            width={1280}
+            height={800}
+            className="size-full object-cover object-top transition-transform duration-[2.5s] ease-out group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center">
+            <span className="grid size-14 place-items-center rounded-2xl border border-primary/25 bg-primary/10 text-primary">
+              <Layers className="size-6" />
+            </span>
+            <p className="max-w-xs font-display text-lg font-semibold">{alt}</p>
+          </div>
+        )}
+        {badge && (
+          <span className="absolute left-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-gradient-brand px-3 py-1 text-[0.68rem] font-semibold text-primary-foreground shadow-glow">
+            <Star className="size-3" /> {badge}
+          </span>
+        )}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-end bg-gradient-to-t from-background/80 via-background/20 to-transparent p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-card/90 px-3.5 py-1.5 text-xs font-semibold text-foreground backdrop-blur-md">
+            Ver caso de estudio <ArrowRight className="size-3.5 text-primary" />
+          </span>
+        </div>
       </div>
     </div>
   );
@@ -167,7 +211,12 @@ export function Portfolio() {
   const cats = useMemo(() => ["Todos", ...new Set(projects.map((p) => p.category))], [projects]);
   const [cat, setCat] = useState("Todos");
   const [sel, setSel] = useState<Project | null>(null);
+  const [imgIndex, setImgIndex] = useState(0);
   const list = cat === "Todos" ? projects : projects.filter((p) => p.category === cat);
+
+  useEffect(() => {
+    setImgIndex(0);
+  }, [sel]);
 
   useEffect(() => {
     if (!sel) return;
@@ -187,7 +236,7 @@ export function Portfolio() {
           eyebrow="04 — Portafolio"
           title={
             <>
-              Páginas que <span className="text-gradient">hablan por mí.</span>
+              Proyectos que <span className="text-gradient">hablan por mí.</span>
             </>
           }
         />
@@ -229,11 +278,30 @@ export function Portfolio() {
                   onClick={() => setSel(p)}
                   className={`group text-left ${p.featured && i === 0 ? "md:col-span-2" : ""}`}
                 >
-                  <BrowserFrame src={p.images[0] ?? ""} alt={p.title} />
+                  <BrowserFrame
+                    src={p.images[0]}
+                    alt={p.title}
+                    url={p.url}
+                    badge={p.featured ? "Destacado" : undefined}
+                  />
                   <div className="mt-5 flex items-start justify-between gap-4">
-                    <div>
-                      <h3 className="text-2xl font-semibold">{p.title}</h3>
+                    <div className="min-w-0">
+                      <h3 className="text-2xl font-semibold transition-colors group-hover:text-primary">
+                        {p.title}
+                      </h3>
                       <p className="mt-1 text-muted-foreground">{p.description}</p>
+                      {p.metrics && p.metrics.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {p.metrics.slice(0, 3).map((metric) => (
+                            <span
+                              key={metric}
+                              className="rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"
+                            >
+                              {metric}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       <div className="mt-3 flex flex-wrap gap-2">
                         {p.technologies.map((t) => (
                           <span key={t} className="rounded-full bg-muted px-3 py-1 text-xs">
@@ -242,7 +310,7 @@ export function Portfolio() {
                         ))}
                       </div>
                     </div>
-                    <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">
+                    <span className="shrink-0 rounded-full border px-3 py-1 text-xs text-muted-foreground">
                       {p.category}
                     </span>
                   </div>
@@ -283,34 +351,120 @@ export function Portfolio() {
                 <X className="size-5" />
               </button>
               <p className="text-eyebrow">
-                {sel.category} · {sel.client}
+                {sel.category}
+                {sel.client ? ` · ${sel.client}` : ""}
               </p>
               <h3 className="mt-2 text-display-lg font-bold">{sel.title}</h3>
+
+              {/* Galería */}
               <div className="group mt-8">
-                <BrowserFrame src={sel.images[0] ?? ""} alt={sel.title} />
+                <BrowserFrame
+                  src={sel.images[imgIndex] ?? sel.images[0]}
+                  alt={sel.title}
+                  url={sel.url}
+                />
+                {sel.images.length > 1 && (
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <div className="flex gap-2 overflow-x-auto">
+                      {sel.images.map((img, idx) => (
+                        <button
+                          key={img + idx}
+                          type="button"
+                          onClick={() => setImgIndex(idx)}
+                          className={`h-12 w-20 shrink-0 overflow-hidden rounded-lg border transition ${
+                            idx === imgIndex
+                              ? "border-primary ring-2 ring-primary/30"
+                              : "border-border opacity-60 hover:opacity-100"
+                          }`}
+                        >
+                          <img src={img} alt="" className="size-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex shrink-0 gap-1.5">
+                      <button
+                        type="button"
+                        aria-label="Imagen anterior"
+                        onClick={() =>
+                          setImgIndex((i) => (i - 1 + sel.images.length) % sel.images.length)
+                        }
+                        className="grid size-9 place-items-center rounded-full border hover:bg-muted"
+                      >
+                        <ArrowLeft className="size-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Imagen siguiente"
+                        onClick={() => setImgIndex((i) => (i + 1) % sel.images.length)}
+                        className="grid size-9 place-items-center rounded-full border hover:bg-muted"
+                      >
+                        <ArrowRight className="size-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {sel.metrics && sel.metrics.length > 0 && (
+                <div className="mt-6 flex flex-wrap gap-2">
+                  {sel.metrics.map((metric) => (
+                    <span
+                      key={metric}
+                      className="rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1.5 text-xs font-semibold text-primary"
+                    >
+                      {metric}
+                    </span>
+                  ))}
+                </div>
+              )}
+
               <div className="mt-8 grid gap-8 md:grid-cols-[2fr_1fr]">
                 <div>
                   <p className="text-eyebrow mb-3">Caso de estudio</p>
-                  <p className="text-lg leading-relaxed">{sel.caseStudy}</p>
+                  <p className="whitespace-pre-wrap text-base leading-relaxed md:text-lg">
+                    {sel.caseStudy || sel.description}
+                  </p>
                 </div>
                 <div>
-                  <p className="text-eyebrow mb-3">Tecnologías</p>
-                  <div className="flex flex-wrap gap-2">
-                    {sel.technologies.map((t) => (
-                      <span key={t} className="rounded-full bg-muted px-3 py-1 text-xs">
-                        {t}
+                  {sel.technologies.length > 0 && (
+                    <>
+                      <p className="text-eyebrow mb-3">Tecnologías</p>
+                      <div className="mb-6 flex flex-wrap gap-2">
+                        {sel.technologies.map((t) => (
+                          <span key={t} className="rounded-full bg-muted px-3 py-1 text-xs">
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  <div className="flex flex-wrap gap-2.5">
+                    {sel.url && (
+                      <a
+                        href={sel.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-2 rounded-full bg-gradient-brand px-5 py-3 text-sm font-semibold text-primary-foreground shadow-glow transition hover:opacity-95"
+                      >
+                        Ver en vivo <ExternalLink className="size-4" />
+                      </a>
+                    )}
+                    {sel.repoUrl && (
+                      <a
+                        href={sel.repoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-semibold transition hover:bg-muted"
+                      >
+                        <Code2 className="size-4" /> Ver código
+                      </a>
+                    )}
+                    {!sel.url && !sel.repoUrl && (
+                      <span className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-muted/50 px-4 py-2.5 text-xs font-medium text-muted-foreground">
+                        <Lock className="size-3.5" /> Proyecto empresarial interno
                       </span>
-                    ))}
+                    )}
                   </div>
-                  <a
-                    href={sel.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-6 inline-flex items-center gap-2 rounded-full bg-gradient-brand px-5 py-3 text-sm font-semibold text-primary-foreground"
-                  >
-                    Ver en vivo <ExternalLink className="size-4" />
-                  </a>
                 </div>
               </div>
             </motion.div>

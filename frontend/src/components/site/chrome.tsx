@@ -1,4 +1,3 @@
-import { useShallow } from "zustand/react/shallow";
 import { AnimatePresence, motion, useScroll } from "framer-motion";
 import {
   AtSign,
@@ -14,7 +13,6 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useSite } from "@/store/site";
 import type { SocialNetwork } from "@/types";
@@ -67,7 +65,7 @@ export function Navbar() {
         aria-label="Principal"
         className="glass mx-auto flex max-w-5xl items-center justify-between rounded-full py-2 pl-5 pr-2"
       >
-        <a href="#inicio" className="font-display text-sm font-bold tracking-tight">
+        <a href="/" className="font-display text-sm font-bold tracking-tight">
           {company.companyName}
           <span className="text-gradient">.</span>
         </a>
@@ -106,12 +104,6 @@ export function Navbar() {
               </motion.span>
             </AnimatePresence>
           </button>
-          <Link
-            to="/login"
-            className="hidden rounded-full border px-4 py-2.5 text-sm font-semibold transition hover:bg-muted sm:inline-block"
-          >
-            Iniciar sesión
-          </Link>
           <a
             href="#contacto"
             className="hidden rounded-full bg-gradient-brand px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-glow sm:inline-block"
@@ -147,15 +139,6 @@ export function Navbar() {
                 </a>
               </li>
             ))}
-            <li>
-              <Link
-                onClick={() => setOpen(false)}
-                to="/login"
-                className="block rounded-2xl px-4 py-3 font-semibold text-primary hover:bg-muted"
-              >
-                Iniciar sesión
-              </Link>
-            </li>
           </motion.ul>
         )}
       </AnimatePresence>
@@ -164,11 +147,13 @@ export function Navbar() {
 }
 
 export function SocialLinks({ size = "md" }: { size?: "md" | "lg" }) {
-  const social = useSite(useShallow((s) => s.social.filter((x) => x.visible)));
+  const allSocial = useSite((s) => s.social);
+  const social = allSocial.filter((x) => x.visible);
   return (
     <ul className="flex flex-wrap gap-3">
       {social.map((s) => {
         const Icon = socialIcons[s.network];
+        if (!Icon) return null;
         return (
           <li key={s.id}>
             <Magnetic>
@@ -177,6 +162,7 @@ export function SocialLinks({ size = "md" }: { size?: "md" | "lg" }) {
                 target="_blank"
                 rel="noreferrer"
                 aria-label={s.network}
+                title={s.network}
                 className={`group grid place-items-center rounded-full border transition-all hover:-translate-y-1 hover:border-primary hover:bg-gradient-brand hover:text-primary-foreground hover:shadow-glow ${size === "lg" ? "size-14" : "size-11"}`}
               >
                 <Icon
@@ -229,16 +215,23 @@ export function Footer() {
             </p>
           )}
           <ul className="space-y-1 text-sm text-muted-foreground">
-            {[...schedule.days.slice(1), ...schedule.days.slice(0, 1)].map((d) => (
-              <li key={d.day} className="flex justify-between gap-4">
-                <span>{daysEs[d.day]!.slice(0, 3)}</span>
-                <span>
-                  {d.enabled
-                    ? `${d.slots[0]?.open}–${d.slots[d.slots.length - 1]?.close}`
-                    : "Cerrado"}
-                </span>
-              </li>
-            ))}
+            {[1, 2, 3, 4, 5, 6, 0].map((dayNum) => {
+              const d = schedule.days.find((x) => x.day === dayNum) ?? {
+                day: dayNum,
+                enabled: false,
+                slots: [],
+              };
+              return (
+                <li key={d.day} className="flex justify-between gap-4">
+                  <span>{daysEs[d.day]!.slice(0, 3)}</span>
+                  <span>
+                    {d.enabled && d.slots.length > 0
+                      ? `${d.slots[0]?.open}–${d.slots[d.slots.length - 1]?.close}`
+                      : "Cerrado"}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>

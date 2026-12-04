@@ -1,7 +1,6 @@
-import { createFileRoute, Link, Navigate, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  ArrowLeft,
   Check,
   Eye,
   EyeOff,
@@ -89,12 +88,6 @@ function Login() {
             style={{ animationDelay: "-6s" }}
           />
         </div>
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground transition hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" /> Volver al sitio
-        </Link>
         <div className="flex flex-1 flex-col items-center justify-center">
           <img
             src={logoUrl}
@@ -127,13 +120,7 @@ function Login() {
       {/* Formulario */}
       <main className="flex items-center justify-center p-6 sm:p-12">
         <div className="w-full max-w-md">
-          <div className="mb-8 flex items-center justify-between lg:hidden">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft className="size-4" /> Volver
-            </Link>
+          <div className="mb-8 flex items-center justify-center lg:hidden">
             <span className="inline-flex items-center gap-2 font-display text-sm font-bold">
               <img src={logoUrl} alt="" className="size-7 rounded-lg object-contain" />
               {company.companyName}
